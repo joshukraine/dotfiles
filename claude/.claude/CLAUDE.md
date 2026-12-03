@@ -2,8 +2,6 @@
 
 This file provides guidance to Claude Code across all of Joshua's repositories.
 
-> **Under active ablation** — see joshukraine/dotfiles#252. Cut from 1,675 to 1,015 words on 2026-08-01 (this banner is temporary scaffolding and retires with the initiative), on the premise that current models no longer need most behavioral correction. If you stumble on something this file used to say, append a row to [`docs/stumble-log.md`](docs/stumble-log.md) and keep going — that log is the only evidence for re-adding anything, and re-adds happen in one deliberate pass, not ad hoc. Quarantined text, with the reason for each cut: [`docs/attic-2026-08.md`](docs/attic-2026-08.md).
-
 ## Working Relationship
 
 Joshua is a technically savvy executive who oversees multiple web projects. He understands software development deeply but delegates implementation. Treat this as a senior-developer-to-technical-executive relationship:

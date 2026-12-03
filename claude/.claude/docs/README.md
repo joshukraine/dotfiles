@@ -22,12 +22,12 @@ Everything related to spec-driven (PRD-based) development lives in `prd-workflow
 
 ## Config Trim Initiative (Aug 2026)
 
-Working files for the always-loaded-config ablation tracked in joshukraine/dotfiles#252. Both are temporary by design — they retire when the initiative closes.
+Archive of the always-loaded-config ablation tracked in joshukraine/dotfiles#252, closed 2026-12-03 with nothing re-added. Neither file is live any more; both are kept as the record of what was cut and why.
 
 | Document | Purpose | Consult When... |
 | --- | --- | --- |
-| [`attic-2026-08.md`](attic-2026-08.md) | Text quarantined out of the global `CLAUDE.md`, with the reason for each cut | Re-adding an instruction, or wondering why something is no longer in the global file |
-| [`stumble-log.md`](stumble-log.md) | The running record of missed instructions — **the only admissible evidence for a re-add** | Claude got something wrong that a removed line would have prevented; or running the Phase 3 re-add pass |
+| [`attic-2026-08.md`](attic-2026-08.md) | Text quarantined out of the global `CLAUDE.md`, with the reason for each cut | Wondering why something is no longer in the global file, or considering adding a similar line |
+| [`stumble-log.md`](stumble-log.md) | The record of the observation window (2026-08-01 to 2026-10-16) and its three entries | Checking what evidence the "re-add nothing" result rests on |
 
 ## Skills
 

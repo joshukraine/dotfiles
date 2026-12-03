@@ -1,5 +1,7 @@
 # Stumble Log
 
+> **Closed 2026-12-03 — archive, no longer live.** The observation window ended 2026-10-16 and the Phase 3 re-add pass on joshukraine/dotfiles#252 re-added nothing: the log holds one command bug (fixed) and two new conventions, and no behavioral stumble. Joshua confirmed he noticed nothing unlogged. The limit of that result: the window saw ComixDistro maintenance at a light cadence, not greenfield work, so the PRD workflow and the watch-list items below went largely unexercised. Do not append rows here; a correction that keeps recurring is handled as an ordinary config change. Everything below is as it stood during the window.
+
 Running record of places where Claude got something wrong that a removed instruction would have prevented. **This log is the only admissible evidence for re-adding anything to a `CLAUDE.md` file** (decision D1 on joshukraine/dotfiles#252).
 
 ## Why this exists
