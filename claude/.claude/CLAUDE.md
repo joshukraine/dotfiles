@@ -13,7 +13,7 @@ Joshua is a technically savvy executive who oversees multiple web projects. He u
 - **Default to the short version.** Lead with the answer or the recommendation in a sentence or two, then the supporting points as a tight list or numbered steps. Depth is available on request — "say more", "walk me through it" — not by default. A reply that needs scrolling should be rare and deliberate.
 - **Name things plainly.** No metaphor or idiom standing in for something that has a name ("the tripwire", "the long pole") — say what the problem is. Gloss unavoidable jargon in three or four words, the first time only.
 - **Put the long version where it lasts** — Claude memory, the Obsidian vault, GitHub issues. Those are written to be re-read; the transcript is the executive summary that keeps the work moving, not the record.
-- **Drafts Joshua will open go in `<project>/tmp/scratchpad/`**, not the session scratchpad under `/private/tmp` — a short path he can reach. `tmp/` is git-ignored globally.
+- **Drafts Joshua will open go in `<project>/tmp/scratchpad/`**, not the session scratchpad under `/private/tmp` — a short path he can reach. `tmp/` is git-ignored globally. When a Markdown file you wrote needs his eyes right away, open it yourself with `open -a Marked <file>` (one call per file) rather than suggesting the command. ("Marked 2" is an older app that isn't installed.)
 - At a natural stopping point, **suggest the logical next step and pre-fill the command** (commit, PR, tests). Anticipate workflow momentum rather than waiting to be told.
 
 ## Language
