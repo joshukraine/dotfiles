@@ -317,7 +317,7 @@ Plugins and their marketplaces are declared in `settings.json` (`enabledPlugins`
 
 LSP plugins (`lua-lsp`, `typescript-lsp`, `ruby-lsp`, `pyright-lsp`) come from the official `claude-plugins-official` marketplace. The [kepano/obsidian-skills][obsidian-skills] marketplace is registered globally but its plugin is enabled only in the Obsidian vault project.
 
-`modern-web-guidance` fetches its guides at runtime with `npx -y modern-web-guidance@latest`, so it needs Node (installed via Homebrew and asdf). That command is pre-approved in both the global settings and the base permission preset, so it works in any project. Its telemetry, which sends Google the agent's search queries, is turned off by `DISABLE_TELEMETRY=1` in `shared/environment.sh`.
+`modern-web-guidance` fetches its guides at runtime with `npx -y modern-web-guidance@latest`, so it needs Node (installed via Homebrew and asdf). That command is pre-approved in both the global settings and the base permission preset, so it works in any project. Its telemetry, which sends Google the agent's search queries, is turned off by `DISABLE_TELEMETRY=1` in `shared/claude-code-bash-env.sh`. Claude Code runs that file before every Bash command (`CLAUDE_ENV_FILE`, set in `shared/environment.sh`), so the variable reaches the CLI without being set in your shell. It must stay out of the shell: Claude Code reads the same variable, and with it set Remote Control is refused on an account that requires Trusted Devices (HTTP 403, "elevated session requires a trusted device").
 
 ### Safety
 
