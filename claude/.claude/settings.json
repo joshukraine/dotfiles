@@ -1,5 +1,6 @@
 {
   "cleanupPeriodDays": 365,
+  "remoteControlAtStartup": true,
   "attribution": {
     "commit": "",
     "pr": "",
