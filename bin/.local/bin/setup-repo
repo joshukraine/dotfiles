@@ -266,7 +266,7 @@ EXISTING_PROJECTS=$(gh project list --owner "${OWNER}" --format json 2>/dev/null
 
 PROJECT_TITLE="${REPO_NAME^} Development"
 
-if echo "${EXISTING_PROJECTS}" | grep -qF "${PROJECT_TITLE}"; then
+if grep -qF "${PROJECT_TITLE}" <<<"${EXISTING_PROJECTS}"; then
   warn "Project '${PROJECT_TITLE}' already exists. Skipping creation."
   info "If you want to recreate it, delete the existing project first."
   PROJECT_NUMBER=$(gh project list --owner "${OWNER}" --format json 2>/dev/null |
@@ -305,7 +305,7 @@ if [[ -n "${PROJECT_NUMBER}" && "${PROJECT_NUMBER}" != "DRY_RUN" ]]; then
   EXISTING_FIELDS=$(gh project field-list "${PROJECT_NUMBER}" --owner "${OWNER}" --format json 2>/dev/null |
     jq -r '.fields[].name' 2>/dev/null || echo "")
 
-  if echo "${EXISTING_FIELDS}" | grep -qF "Priority"; then
+  if grep -qF "Priority" <<<"${EXISTING_FIELDS}"; then
     warn "Priority field already exists. Skipping."
   else
     info "Creating Priority field with options: ${PRIORITY_OPTIONS[*]}"
