@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 #
-# Keep the Mac and its display awake (e.g. while preaching or teaching)
-# Usage: awake [on [hours] | off | status]   (no argument toggles)
+# Keep the Mac awake.
+#   on   — Mac and display stay awake (e.g. while preaching or teaching)
+#   away — Mac stays awake, displays go off and the screen locks at once
+#          (e.g. leaving the desk while driving Claude sessions from the phone)
+# Usage: awake [on [hours] | away [hours] | off | status]   (no argument toggles "on")
 #
 # Runs caffeinate in the background. It switches itself off after 4 hours
 # by default, so forgetting to turn it off can't drain the battery overnight.
+# "away" relies on macOS requiring the password immediately after the display
+# sleeps (System Settings > Lock Screen).
 
 set -euo pipefail
 
 pidfile="${TMPDIR:-/tmp}/awake.pid"
+modefile="${TMPDIR:-/tmp}/awake.mode"
 
 running() {
   [[ -f "${pidfile}" ]] && kill -0 "$(cat "${pidfile}")" 2>/dev/null
@@ -19,36 +25,52 @@ notify() {
   osascript -e "display notification \"$1\" with title \"awake\"" 2>/dev/null || true
 }
 
+# Stop any running caffeinate quietly, so switching modes needs no "off" first.
+release() {
+  if running; then kill "$(cat "${pidfile}")"; fi
+  rm -f "${pidfile}" "${modefile}"
+}
+
 start() {
-  local hours="${1:-4}"
-  if running; then
-    notify "Already on. Use 'awake off' to stop."
+  local mode="$1" hours="${2:-4}" flags
+  if running && [[ "$(cat "${modefile}" 2>/dev/null)" == "${mode}" ]]; then
+    notify "Already ${mode}. Use 'awake off' to stop."
     return
   fi
+  release
   # -d display, -i idle sleep, -m disk, -s system sleep (on AC), -u declare user active
-  nohup caffeinate -dimsu -t "$((hours * 3600))" >/dev/null 2>&1 &
+  # "away" leaves out -d and -u so the displays are free to sleep.
+  if [[ "${mode}" == "away" ]]; then flags="-ims"; else flags="-dimsu"; fi
+  nohup caffeinate "${flags}" -t "$((hours * 3600))" >/dev/null 2>&1 &
   echo "${!}" >"${pidfile}"
-  notify "On — screen stays awake for ${hours}h (or until 'awake off')."
+  echo "${mode}" >"${modefile}"
+  if [[ "${mode}" == "away" ]]; then
+    notify "Away — Mac stays awake for ${hours}h; displays off and locked."
+    sleep 2 # let the notification show before the screens go dark
+    pmset displaysleepnow
+  else
+    notify "On — screen stays awake for ${hours}h (or until 'awake off')."
+  fi
 }
 
 stop() {
   if running; then
-    kill "$(cat "${pidfile}")"
-    rm -f "${pidfile}"
+    release
     notify "Off — normal sleep settings restored."
   else
-    rm -f "${pidfile}"
+    release
     notify "Already off."
   fi
 }
 
 case "${1:-toggle}" in
-  on) start "${2:-4}" ;;
+  on) start on "${2:-4}" ;;
+  away) start away "${2:-4}" ;;
   off) stop ;;
-  status) if running; then echo "on"; else echo "off"; fi ;;
-  toggle) if running; then stop; else start; fi ;;
+  status) if running; then cat "${modefile}" 2>/dev/null || echo "on"; else echo "off"; fi ;;
+  toggle) if running; then stop; else start on; fi ;;
   *)
-    echo "Usage: awake [on [hours] | off | status]"
+    echo "Usage: awake [on [hours] | away [hours] | off | status]"
     exit 1
     ;;
 esac
