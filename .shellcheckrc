@@ -17,11 +17,6 @@ disable=SC1090,SC1091
 # Require variable braces for consistency (e.g., ${var} not $var)
 enable=require-variable-braces
 
-# Set minimum severity level to report
-# Supports: error, warning, info, style
-# Default: warning
-min-severity=warning
-
 # External sources directory
 # Tells shellcheck where to look for sourced files
 external-sources=true
