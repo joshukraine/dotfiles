@@ -3,6 +3,7 @@
 # Open a tmux session for one lane of the Obsidian vault
 #
 # Usage: vault [lane] [-- prompt]
+#        vault --bg [lane] -- prompt
 #        vault --list
 # Arguments:
 #   lane   - A folder under the vault root, either as a relative path
@@ -12,15 +13,19 @@
 #   prompt - Everything after "--" becomes Claude Code's first instruction.
 #            It is written to ~/.cache/vault/<folder>.prompt and the pane
 #            reads it from there, so any length works (see Behavior).
+#            Required with --bg, where it is passed to claude directly.
 # Options:
+#   -b, --bg       Start a background Claude Code session in the lane instead
+#                  of a tmux session (see Behavior)
 #   -l, --list     Print the lanes the picker offers
-#   -n, --dry-run  Print the tmuxinator command instead of running it
+#   -n, --dry-run  Print the command instead of running it
 #
 # Examples:
 #   vault                   # Pick a lane from the vault's folders
 #   vault hermes            # ~/obsidian-vault/Developer/hermes
 #   vault ETO Operations    # Top-level folder; quoting is optional
 #   vault Health -- "Training planning session. Read training-plan-2027.md first."
+#   vault --bg tooling -- "Check the Epson note against the current driver."
 #
 # Returns: Attaches to tmux session vault-<folder>, created from the
 #          tmuxinator "vault" template (nvim + Claude Code in that folder).
@@ -36,6 +41,14 @@
 #     tmuxinator types each pane command into the pane with tmux send-keys
 #     and macOS caps a canonical tty input line at 1024 bytes. A long prompt
 #     passed inline was silently truncated, Enter included.
+#   - With --bg, runs `claude --bg` from the lane folder, named
+#     vault-<folder>, and returns once it is running: find it in
+#     `claude agents`, open it with `claude attach vault-<folder>`. No tmux
+#     or nvim. It passes worktree.bgIsolation=none through --settings,
+#     because a session started in a subfolder does not read the vault
+#     root's .claude/settings.json; without it the session must move into a
+#     git worktree before editing, which the vault forbids (Obsidian and its
+#     Git plugin only see the main checkout).
 #
 # Environment:
 #   OBSIDIAN_VAULT - vault root (default: ~/obsidian-vault)
@@ -102,13 +115,17 @@ resolve_lane() {
   printf '%s\n' "${pick}"
 }
 
+# The lane's folder name as a slug, matching the tmuxinator session name.
+lane_slug() {
+  basename "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g'
+}
+
 # Write the prompt to the lane's cache file and print that file's path.
 write_prompt() {
-  local lane="$1" prompt="$2" slug dir file
-  slug="$(basename "${lane}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')"
+  local lane="$1" prompt="$2" dir file
   dir="${XDG_CACHE_HOME:-${HOME}/.cache}/vault"
   mkdir -p "${dir}"
-  file="${dir}/${slug}.prompt"
+  file="${dir}/$(lane_slug "${lane}").prompt"
   printf '%s\n' "${prompt}" >"${file}"
   printf '%s\n' "${file}"
 }
@@ -118,12 +135,13 @@ usage() {
 }
 
 main() {
-  local dry_run=0 prompt="" lane
+  local dry_run=0 background=0 prompt="" lane
   local -a lane_words=()
   while [[ $# -gt 0 ]]; do
     case "$1" in
       -h | --help) usage; return ;;
       -l | --list) lanes; return ;;
+      -b | --bg) background=1 ;;
       -n | --dry-run) dry_run=1 ;;
       --)
         shift
@@ -135,15 +153,32 @@ main() {
     shift
   done
 
+  if ((background)) && [[ -z "${prompt}" ]]; then
+    echo "vault: --bg needs a task: vault --bg <lane> -- \"what to do\"" >&2
+    exit 1
+  fi
+
   lane="$(resolve_lane "${lane_words[*]-}")"
-  local -a cmd=(tmuxinator start vault "lane=${lane}")
-  if [[ -n "${prompt}" ]]; then
-    cmd+=("prompt_file=$(write_prompt "${lane}" "${prompt}")")
+  local -a cmd
+  if ((background)); then
+    cmd=(claude --bg --name "vault-$(lane_slug "${lane}")"
+      --settings '{"worktree":{"bgIsolation":"none"}}' "${prompt}")
+  else
+    cmd=(tmuxinator start vault "lane=${lane}")
+    if [[ -n "${prompt}" ]]; then
+      cmd+=("prompt_file=$(write_prompt "${lane}" "${prompt}")")
+    fi
   fi
   if ((dry_run)); then
+    if ((background)); then
+      printf 'cd %q && ' "$(vault_root)/${lane}"
+    fi
     printf '%q ' "${cmd[@]}"
     echo
     return
+  fi
+  if ((background)); then
+    cd "$(vault_root)/${lane}"
   fi
   exec "${cmd[@]}"
 }
