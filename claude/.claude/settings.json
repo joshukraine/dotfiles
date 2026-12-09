@@ -87,6 +87,18 @@
       "mcp__ide__getDiagnostics"
     ],
     "deny": [
+      "Bash(*AWS_PROFILE=eto *)",
+      "Bash(*AWS_PROFILE=eto)",
+      "Bash(*AWS_PROFILE=personal *)",
+      "Bash(*AWS_PROFILE=personal)",
+      "Bash(aws *--profile eto *)",
+      "Bash(aws *--profile eto)",
+      "Bash(aws *--profile personal *)",
+      "Bash(aws *--profile personal)",
+      "Bash(aws *--profile=eto *)",
+      "Bash(aws *--profile=eto)",
+      "Bash(aws *--profile=personal *)",
+      "Bash(aws *--profile=personal)",
       "Bash(curl *|bash*)",
       "Bash(dd:*)",
       "Bash(git clean -fd:*)",
