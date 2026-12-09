@@ -16,7 +16,7 @@ adjust-cell-height = 6
 
 # Cursor settings
 cursor-style = block
-shell-integration-features = no-cursor
+shell-integration-features = no-cursor,ssh-terminfo,ssh-env
 
 # Window settings
 window-padding-x = 7
