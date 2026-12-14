@@ -84,7 +84,9 @@
       "WebFetch(domain:raw.githubusercontent.com)",
       "mcp__context7__query-docs",
       "mcp__context7__resolve-library-id",
-      "mcp__ide__getDiagnostics"
+      "mcp__ide__getDiagnostics",
+      "mcp__claude_ai_Todoist__complete-tasks",
+      "mcp__claude_ai_Todoist__uncomplete-tasks"
     ],
     "deny": [
       "Bash(*AWS_PROFILE=eto *)",
