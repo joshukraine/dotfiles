@@ -71,7 +71,7 @@ When staged changes span multiple logical concerns, split them into separate com
 
 ## Honeybadger
 
-**You can query Honeybadger from any project on this machine.** Before saying you lack access, read `~/.config/honeybadger/README.md` (private, outside this repo) for the API commands and project IDs. The Ruby gem's `honeybadger` command only sends reports; it can't read errors. Stay read-only unless Joshua approves a change, and never print the token.
+**You can query Honeybadger from any project on this machine.** Before saying you lack access, read `~/.config/honeybadger/README.md` (private, outside this repo) for the API commands and project IDs. The Ruby gem's `honeybadger` command only sends reports; it can't read errors. The token can write as well as read: resolve a fault without asking when a merged, deployed fix addresses it and the fix is confirmed in production, and report that you did; ask Joshua before any other change. Never print the token.
 
 ## Markdown
 
