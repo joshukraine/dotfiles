@@ -69,6 +69,10 @@ When staged changes span multiple logical concerns, split them into separate com
 
 **Verify mobile widths by emulating the CSS viewport, never by resizing the OS window.** A window-resize tool reports success without moving the viewport, and the horizontal-overflow check then passes trivially — a green result that means nothing. Before checking any layout at a mobile breakpoint, read [`docs/responsive-qa.md`](docs/responsive-qa.md) for the emulation tool, the two assertions that prove the width took, and the fallbacks.
 
+## Honeybadger
+
+**You can query Honeybadger from any project on this machine.** Before saying you lack access, read `~/.config/honeybadger/README.md` (private, outside this repo) for the API commands and project IDs. The Ruby gem's `honeybadger` command only sends reports; it can't read errors. Stay read-only unless Joshua approves a change, and never print the token.
+
 ## Markdown
 
 **No hard wraps.** Never break prose lines at a fixed column width — each paragraph or list item description is a single long line, and the editor soft-wraps. (MD013 is disabled in `markdown/.markdownlint-cli2.yaml`, so nothing mechanical catches this.)
