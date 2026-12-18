@@ -73,6 +73,10 @@ When staged changes span multiple logical concerns, split them into separate com
 
 **You can query Honeybadger from any project on this machine.** Before saying you lack access, read `~/.config/honeybadger/README.md` (private, outside this repo) for the API commands and project IDs. The Ruby gem's `honeybadger` command only sends reports; it can't read errors. The token can write as well as read: resolve a fault without asking when a merged, deployed fix addresses it and the fix is confirmed in production, and report that you did; ask Joshua before any other change. Never print the token.
 
+## Todoist
+
+**New tasks go to the Todoist Inbox, never straight into a project or time sector**, even when the right sector is obvious (the vault's whiteboard session has the one exception, in its own skill). End the description with `Suggested: <sector>` instead. The Inbox is the one gateway Joshua's reviews process, so nothing arrives unseen.
+
 ## Markdown
 
 **No hard wraps.** Never break prose lines at a fixed column width — each paragraph or list item description is a single long line, and the editor soft-wraps. (MD013 is disabled in `markdown/.markdownlint-cli2.yaml`, so nothing mechanical catches this.)
