@@ -128,3 +128,32 @@ run_vault() {
   [[ "${output}" != *"word0001"* ]]
   [ "$(cat "${XDG_CACHE_HOME}/vault/health.prompt")" = "${prompt}" ]
 }
+
+@test "--bg prints a claude --bg command run from the lane folder" {
+  run "${VAULT_BIN}" --dry-run --bg hermes -- "Tidy the hub."
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == "cd ${FIXTURE}/Developer/hermes && claude --bg --name vault-hermes "* ]]
+  [[ "${output}" == *"Tidy\ the\ hub."* ]]
+  [[ "${output}" != *"tmuxinator"* ]]
+}
+
+@test "--bg passes the in-place worktree setting" {
+  # A session started in a subfolder does not read the vault root's
+  # .claude/settings.json, so without this it would isolate into a worktree.
+  run "${VAULT_BIN}" --dry-run --bg Health -- "Check the plan."
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *'--settings \{\"worktree\":\{\"bgIsolation\":\"none\"\}\}'* ]]
+}
+
+@test "--bg names the session after the folder slug and writes no prompt file" {
+  run "${VAULT_BIN}" --dry-run --bg ETO Operations -- "Resume UGO."
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == *"--name vault-eto-operations"* ]]
+  [ ! -e "${XDG_CACHE_HOME}/vault/eto-operations.prompt" ]
+}
+
+@test "--bg without a prompt is refused" {
+  run "${VAULT_BIN}" --dry-run --bg hermes
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"--bg needs a task"* ]]
+}
