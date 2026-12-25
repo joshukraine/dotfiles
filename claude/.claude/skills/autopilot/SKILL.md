@@ -6,7 +6,7 @@ argument-hint: "[issue-number] [--to pr|merge]"
 
 # Autopilot
 
-Drive a single GitHub issue through the project's full development loop with minimal supervision, stopping at a boundary you authorize up front. This composes the existing skills (`/resolve-issue`, `/simplify`, `/create-pr`, `/verify`, `/walkthrough`, and the built-in `review`) plus `bin/ci` — it does not reinvent them.
+Drive a single GitHub issue through the project's full development loop with minimal supervision, stopping at a boundary you authorize up front. This composes the existing skills (`/resolve-issue`, `/simplify`, `/create-pr`, `/verify`, `/walkthrough`, and the built-in `code-review`) plus `bin/ci` — it does not reinvent them.
 
 Use this when an issue is clear and well-specified and you want it carried to a review-ready PR (or, for small reversible changes, all the way to merge) without invoking each step by hand. For issues that need close collaboration, use the individual skills instead.
 
@@ -84,6 +84,7 @@ Match the verification to the change's actual surface — don't reflexively invo
 - **Runtime behavior but no visible surface, fully test-covered** (e.g. i18n key resolution under `raise_on_missing_translations`, a config value, a computed default): substitute a **targeted inline verification** for the browser `/verify` — run the specific test or exercise the behavior directly to confirm it resolves, and note what you checked in the debrief. A browser walkthrough adds nothing here, so skip it.
 - **No runtime surface at all** (docs, comments, a pure refactor with green tests): skip both.
 
+- **If whoever invoked you deferred browser verification, do not open a browser at all.** A batch run does this because every agent in it shares one Chrome, so concurrent checks can silently measure each other's pages. Cover what you can without a browser (tests, a targeted inline check), report `verify: deferred`, and list the pages, flows and widths that still need checking, so whoever runs the check later knows what to look at. With no such instruction — the standalone case — verify here as usual.
 - **QA is local-dev-only.** The app is POST-LAUNCH (real distributor data). Never drive the production site — no walkthroughs, `/verify`, or data-mutating flows against live. Local dev only. (See project CLAUDE.md "QA Testing Policy".)
 - **Start the app the headless-reliable way**, never `bin/dev` (its Tailwind watcher exits without a TTY and foreman SIGTERMs the whole group, killing the server). Use:
 
@@ -101,24 +102,26 @@ Match the verification to the change's actual surface — don't reflexively invo
 
 Tell it in the prompt to **report findings only** — no edits, no commits, no pushes. That is a prompt constraint, not a sandbox: a `general-purpose` reviewer holds Edit and Write, so nothing enforces it but the instruction. You triage and fix what it reports, and Step 7's CI run happens in this session, so only one agent ever writes to the branch. (`/autopilot-batch` Step 4 deliberately inverts this — its reviewer owns its own worktree, so it fixes and pushes directly. Branch ownership is what differs, not the review standard.)
 
-The subagent runs the built-in **`review <PR#>`** — the pull-request reviewer. Autopilot always has a PR number here; Step 3 captured it. It shares this session's working directory, already on the PR branch, so it needs no worktree and no `gh pr checkout`.
+The subagent invokes the built-in **`code-review`** through the Skill tool with an explicit effort level and the PR number: **`high <PR#>`** by default, `medium <PR#>` for a small view or copy diff. Put the exact skill name and arguments in its prompt. Autopilot always has a PR number here; Step 3 captured it. It shares this session's working directory, already on the PR branch, so it needs no worktree and no `gh pr checkout`.
 
-**`review` takes a PR number and nothing else — there is no effort level.** Depth is not an argument you pass; it is three things you choose:
+**Never call it without an effort level.** A bare call reuses whatever level was last typed, so the review can silently run at `low` and report nothing (observed 2026-10-02). Effort is one of four things that set the depth of the review:
 
 | Lever | How you turn it up |
 | --- | --- |
+| **Effort level** | The first argument to `code-review`. `high` is the default and the level for every `--to merge` run; `medium` is only for a small view or copy diff. |
 | **Spawn tier** | The model you spawn the reviewer at. You cannot switch _your own_ model mid-run, but the Agent tool takes a `model` override, so a Sonnet session can and should spawn an Opus reviewer. **Floor: Opus 5 or above, and never below the build** — the same absolute floor `/autopilot-batch` applies, which is what keeps a `model: sonnet` issue from buying a cheaper review. Escalate above the floor for a higher-risk diff: tier `--to merge` (ships to prod with no human review before deploy), or a large / multi-subsystem / security- or data-sensitive change. |
-| **Reviewer fan-out** | Spawn several reviewers with distinct adversarial lenses (correctness, security, does-the-test-actually-test-it) rather than one. Use for the same higher-risk diffs that justify a tier bump. For a security- or data-sensitive diff the built-in **`security-review`** is also model-invocable and is the sharper second lens — run it alongside `review`, not instead of it. Note the different scope: `review` takes a PR number, while `security-review` works off pending changes on the **current branch**, so its reviewer must actually be on the PR branch. |
+| **Reviewer fan-out** | Spawn several reviewers with distinct adversarial lenses (correctness, security, does-the-test-actually-test-it) rather than one. Use for the same higher-risk diffs that justify a tier bump. For a security- or data-sensitive diff the built-in **`security-review`** is also model-invocable and is the sharper second lens — run it alongside `code-review`, not instead of it. Note the different scope: `code-review` is given a PR number, while `security-review` works off pending changes on the **current branch**, so its reviewer must actually be on the PR branch. |
 | **Verification method** | Instruct the reviewer to **mutation-test** its key claims: delete or disable the feature and confirm the covering test actually fails. Make this the default, not an escalation — a test that passes with the feature removed is the failure mode a read-only review structurally cannot see. |
 
-Two invocation constraints worth knowing, because they are not obvious and cost a run to rediscover:
+Three invocation constraints worth knowing, because they are not obvious and cost a run to rediscover:
 
-- **`/code-review` is not available here.** It is a built-in, user-triggered command for a working diff, not a model-invocable skill — there is no frontmatter to change and no file to edit. `review` is not a workaround for it; it is the correct tool, because autopilot is reviewing a pull request.
-- **Never reach for `/code-review ultra`** — a billed cloud review, user-invoked by design. Leave it for the user.
+- **Never use `ultra`** — a billed cloud review, user-invoked by design. Leave it for the user.
+- **Never pass `--fix` or `--comment`.** The reviewer reports to you; it does not edit the branch or post on the PR.
+- **If `code-review` is missing from the reviewer's skill listing**, it must say so. The built-in `review <PR#>` is the fallback, and the completion report must name it, because it takes no effort level.
 
-All three facts this step depends on were verified empirically on 2026-07-28, from inside a worktree-isolated `general-purpose` subagent — the same position a `/autopilot-batch` build agent occupies: `review` and `security-review` both appear in a subagent's skill listing and both invocations are accepted; `code-review` appears in no listing under any spelling; and a subagent **can** spawn a nested subagent, so this step works when `/autopilot` is itself running inside a batch build agent. That last one is default-dependent — the `Explore` and `Plan` agent types exclude the Agent tool, so spawn the reviewer as `general-purpose` (the default).
+`code-review` has been model-invocable since 2026-09-29, and was confirmed from inside worktree subagents on 2026-10-06. A subagent **can** spawn a nested subagent (verified 2026-07-28), so this step works when `/autopilot` is itself running inside a batch build agent. That is default-dependent — the `Explore` and `Plan` agent types exclude the Agent tool, so spawn the reviewer as `general-purpose` (the default).
 
-State the reviewer's tier and lens count in one line. Then triage the findings against the issue's spec:
+State the review's effort level, tier and lens count in one line. Then triage the findings against the issue's spec:
 
 - Fix real correctness bugs and clear quality wins; commit and push (updates the open PR).
 - **Adjacent cleanup that finishes the same change is allowed.** If the review surfaces the same defect in a sibling spot (e.g. a duplicated helper the diff only half-updated), fix it too rather than leaving the job half-done — and **flag the expansion in the debrief**. Being blocked by "technically out of scope" defeats autopilot's purpose. (For `--to merge`, the Step 8 narrow-class gate independently re-checks the _final_ diff, so cleanup that escapes the whitelist safely degrades the run to `--to pr` rather than shipping unseen.)
@@ -161,7 +164,7 @@ Post a debrief-style summary:
 
 - PR: #M — <title>   <url>
 - Model: built on <model> — issue labeled <model: x | none> [<matched | ran above the label, consider the labeled tier next time>]
-- Loop: resolve ✓  simplify ✓  create-pr ✓  verify [✓/n·a]  walkthrough [✓/n·a]  review ✓ (<tier>, <n> lens)  CI ✓ (signed off)
+- Loop: resolve ✓  simplify ✓  create-pr ✓  verify [✓/n·a/deferred]  walkthrough [✓/n·a]  review ✓ (<effort>, <tier>, <n> lens)  CI ✓ (signed off)
 - Files: <count> changed
 - Notable decisions / cleanups: <one or two lines>
 - AC checkboxes: <checked / left for manual>
