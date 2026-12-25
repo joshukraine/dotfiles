@@ -366,7 +366,9 @@ setup_symlinks() {
       if [[ "${DRY_RUN}" == "true" ]]; then
         dotfiles_info "[DRY RUN] Would stow package: %s" "${item}"
       else
-        run_command "stow '${item}'/" "Stow package: ${item}"
+        # Finder leaves .DS_Store files in both the repo and the home directory.
+        # Without --ignore they conflict, and stow aborts the whole script.
+        run_command "stow --ignore='\.DS_Store' '${item}'/" "Stow package: ${item}"
       fi
     fi
   done
