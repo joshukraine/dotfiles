@@ -1,0 +1,22 @@
+# A starting point for your own tmuxinator projects.
+#
+# Copy this file to <project>.yml in the same folder, change `name` and `root`,
+# then run: tmuxinator start <project>   (or use the `ms` abbreviation)
+#
+# It opens one window with Neovim, a shell below it, and Claude Code on the
+# right. The cursor starts in the Claude Code pane.
+
+name: example
+root: ~/
+
+startup_pane: 3
+
+# To capture a layout of your own, arrange the panes and run: tmux list-windows
+# yamllint disable rule:line-length
+windows:
+  - editor:
+      layout: 8150,254x62,0,0{152x62,0,0[152x51,0,0,47,152x10,0,52,50],101x62,153,0,49}
+      panes:
+        - nvim
+        -
+        - claude
