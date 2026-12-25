@@ -47,8 +47,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install stow
-        run: brew install stow
+      - name: Install stow and tmux
+        # Without tmux, setup.sh skips its terminfo and plugin manager steps.
+        run: brew install stow tmux
 
       - name: Copy the repo to ~/dotfiles
         # Stow links into the parent of the repo, so it has to sit in $HOME. The
@@ -70,6 +71,8 @@ jobs:
           [[ ~/.config/nvim -ef ~/dotfiles/nvim/.config/nvim ]]
           [[ ~/.local/bin/vault -ef ~/dotfiles/bin/.local/bin/vault ]]
           [[ -d ~/.claude && ! -L ~/.claude ]]
+          [[ -d ~/.terminfo ]]
+          [[ -x ~/.config/tmux/plugins/tpm/tpm ]]
           cmp ~/dotfiles/examples/tmuxinator/example.yml ~/.config/tmuxinator/example.yml
           cmp ~/dotfiles/examples/tmuxinator/vault.yml ~/.config/tmuxinator/vault.yml
 
