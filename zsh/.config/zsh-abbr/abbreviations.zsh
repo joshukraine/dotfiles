@@ -32,6 +32,9 @@ abbr "tsnc"="tailscale netcheck"
 
 # claude code
 abbr "cl"="claude"
+abbr "clf"="claude --model fable"
+abbr "clo"="claude --model opus"
+abbr "cls"="claude --model sonnet"
 abbr "clsp"="claude --dangerously-skip-permissions"
 abbr "clh"="claude --help"
 abbr "clv"="claude --version"
