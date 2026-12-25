@@ -37,3 +37,51 @@ jobs:
 
       - name: Run tests
         run: bats tests/ --recursive
+
+  # A separate job, so the symlinks and Git config that setup.sh installs cannot
+  # affect the tests above.
+  setup:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stow
+        run: brew install stow
+
+      - name: Copy the repo to ~/dotfiles
+        # Stow links into the parent of the repo, so it has to sit in $HOME. The
+        # .DS_Store pair reproduces a conflict that Finder causes on real Macs.
+        run: |
+          cp -R "$GITHUB_WORKSPACE" ~/dotfiles
+          mkdir -p ~/.config
+          touch ~/.config/.DS_Store ~/dotfiles/ghostty/.config/.DS_Store
+
+      - name: Run setup.sh
+        run: ~/dotfiles/setup.sh
+
+      - name: Check the result
+        run: |
+          set -x
+          [[ ~/.zshrc -ef ~/dotfiles/zsh/.zshrc ]]
+          [[ ~/.gitconfig -ef ~/dotfiles/git/.gitconfig ]]
+          [[ ~/.claude/CLAUDE.md -ef ~/dotfiles/claude/.claude/CLAUDE.md ]]
+          [[ ~/.config/nvim -ef ~/dotfiles/nvim/.config/nvim ]]
+          [[ ~/.local/bin/vault -ef ~/dotfiles/bin/.local/bin/vault ]]
+          [[ -d ~/.claude && ! -L ~/.claude ]]
+          cmp ~/dotfiles/examples/tmuxinator/example.yml ~/.config/tmuxinator/example.yml
+          cmp ~/dotfiles/examples/tmuxinator/vault.yml ~/.config/tmuxinator/vault.yml
+
+      - name: Run setup.sh again and check that nothing changed
+        run: |
+          # Entries near the top of $HOME with their types and link targets, so a
+          # backup made by setup.sh would show up as a new file.
+          snapshot() {
+            (cd ~ && find . .config .claude .local/bin -maxdepth 1 -exec stat -f '%N %HT %Y' {} + | sort)
+            shasum ~/.config/tmuxinator/*
+          }
+          snapshot > "$RUNNER_TEMP/before"
+          ~/dotfiles/setup.sh
+          snapshot > "$RUNNER_TEMP/after"
+          diff "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
