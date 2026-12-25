@@ -261,15 +261,6 @@ abbr "tlw"="tmux list-windows"
 # tmuxinator
 abbr "mux"="tmuxinator"
 abbr "ms"="tmuxinator start"
-abbr "msb1"="tmuxinator start bfo1"
-abbr "msb2"="tmuxinator start bfo2"
-abbr "msbc"="tmuxinator start bfc"
-abbr "msc"="tmuxinator start comix_distro"
-abbr "msd"="tmuxinator start dot"
-abbr "mse"="tmuxinator start euroteamoutreach"
-abbr "msl"="tmuxinator start laptop"
-abbr "msm"="tmuxinator start mux"
-abbr "mso"="tmuxinator start ofreport"
 
 # yarn
 abbr "y"="yarn"
