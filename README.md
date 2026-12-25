@@ -336,7 +336,7 @@ Zsh abbreviations for quick access (via [zsh-abbr][zsh-abbr]):
 | `clc` | `claude --continue` |
 | `clup` | `claude update` |
 
-See `zsh/.config/zsh-abbr/abbreviations.zsh` for the full set (`clsp`, `clh`, `clv`, `clp`, `clcp`, `clmcp`).
+See `zsh/.config/zsh-abbr/abbreviations.zsh` for the full set (`clf`, `clh`, `clv`, `clp`, `clcp`, `clmcp`).
 
 ### Other Configuration
 
