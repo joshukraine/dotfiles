@@ -12,7 +12,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install dependencies
         # zsh-abbr (olets' tap, ~1MB, no dependencies) lets the abbreviation
@@ -45,7 +45,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install stow and tmux
         # Without tmux, setup.sh skips its terminfo and plugin manager steps.
