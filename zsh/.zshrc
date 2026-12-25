@@ -31,7 +31,6 @@ export GPG_TTY=$(tty)
 . "$XDG_CONFIG_HOME/zsh/functions.zsh"
 . "$XDG_CONFIG_HOME/zsh/cc-functions.zsh"
 . "$XDG_CONFIG_HOME/zsh/colors.zsh"
-. "$XDG_CONFIG_HOME/zsh/docker.sh"
 . "$HOME/.zshrc.local"
 
 # History configuration
@@ -55,9 +54,6 @@ if type brew &>/dev/null
 then
   FPATH="$(brew --prefix)/share/zsh/site-functions:${FPATH}"
 fi
-
-# Docker CLI completions
-fpath=($HOME/.docker/completions $fpath)
 
 # Load and initialise completion system with caching for performance
 autoload -Uz compinit
