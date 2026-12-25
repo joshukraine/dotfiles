@@ -157,6 +157,7 @@ main() {
   handle_stow_conflicts
   setup_symlinks
   setup_tmux
+  setup_tmuxinator
 
   dotfiles_echo "Dotfiles setup complete!"
   show_next_steps
@@ -401,6 +402,45 @@ setup_tmux() {
   else
     dotfiles_info "Tmux not found - skipping tmux setup"
   fi
+}
+
+# Copy the example tmuxinator projects into the user's config directory. They are
+# copied, not stowed, because project files are personal and meant to be edited.
+setup_tmuxinator() {
+  dotfiles_echo "Setting up example tmuxinator projects..."
+
+  # The directories tmuxinator searches, in its own order of precedence.
+  local xdg_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/tmuxinator"
+  local home_dir="${HOME}/.tmuxinator"
+  local target_dir="${xdg_dir}"
+  if [[ -n "${TMUXINATOR_CONFIG:-}" ]]; then
+    target_dir="${TMUXINATOR_CONFIG}"
+  elif [[ ! -d "${xdg_dir}" && -d "${home_dir}" ]]; then
+    target_dir="${home_dir}"
+  fi
+
+  local example name dir existing
+  for example in "${DOTFILES}"/examples/tmuxinator/*.yml; do
+    name="$(basename "${example}" .yml)"
+
+    # Look in every directory, not just the target: a copy in one that takes
+    # precedence would hide the user's own project of the same name.
+    existing=""
+    for dir in "${TMUXINATOR_CONFIG:-}" "${xdg_dir}" "${home_dir}"; do
+      if [[ -z "${existing}" && -n "${dir}" && -d "${dir}" ]]; then
+        existing="$(find "${dir}/" \( -name "${name}.yml" -o -name "${name}.yaml" \) -print -quit)"
+      fi
+    done
+
+    if [[ -n "${existing}" ]]; then
+      dotfiles_info "Tmuxinator project already exists (OK): %s" "${existing}"
+    elif [[ "${DRY_RUN}" == "true" ]]; then
+      dotfiles_info "[DRY RUN] Would copy %s to %s" "${example}" "${target_dir}/${name}.yml"
+    else
+      ensure_dir "${target_dir}" "Create tmuxinator config directory"
+      run_command "cp '${example}' '${target_dir}/${name}.yml'" "Copy example tmuxinator project: ${name}"
+    fi
+  done
 }
 
 show_next_steps() {

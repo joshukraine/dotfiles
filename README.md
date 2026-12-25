@@ -252,6 +252,49 @@ Two properties are worth knowing, because both were learned from real bugs:
 
 That second bug is not hypothetical: a stale Zap plugin clone kept a fixed-upstream bug alive locally for 10 months, and nothing surfaced it.
 
+## Tmux Project Sessions
+
+[tmuxinator][tmuxinator] opens a ready-made tmux session for a project: the windows, panes and commands you would otherwise set up by hand. `mux` is the abbreviation for `tmuxinator`, and `ms` is `tmuxinator start`.
+
+### Example projects
+
+`setup.sh` copies two examples from [`examples/tmuxinator/`](examples/tmuxinator) into your tmuxinator config directory:
+
+| File | Purpose |
+| ---- | ------- |
+| `example.yml` | A starting point for your own projects: Neovim, a shell, and Claude Code in one window |
+| `vault.yml` | The template behind the `vault` command (see below) |
+
+To add a project, copy `example.yml` to `<project>.yml`, change its `name` and `root`, and run `tmuxinator start <project>`.
+
+The files are copied rather than symlinked because they are yours to edit. An existing project of the same name is never overwritten, so later changes to the examples do not reach your copies. If you delete one, the next `setup.sh` run puts it back.
+
+They go into the directory tmuxinator itself would use: `$TMUXINATOR_CONFIG` if set, then `~/.config/tmuxinator` or `~/.tmuxinator`, whichever exists. With none of these, `setup.sh` creates `~/.config/tmuxinator`.
+
+### The `vault` command
+
+[`vault`](bin/.local/bin/vault) opens one folder of an [Obsidian][obsidian] vault, called a _lane_, in its own tmux session with Neovim and Claude Code. Lanes are the folders up to two levels below the vault root.
+
+| Command | What it does |
+| ------- | ------------ |
+| `vault` | Pick a lane from a list |
+| `vault website` | Open a lane by folder name, or go back to its session if one is running |
+| `vault Projects/website` | Open a lane by path, for when two folders share a name |
+| `vault website -- "Read todo.md first."` | Open a lane and give Claude Code its first instruction (ignored if the session is already running) |
+| `vault --bg website -- "Tidy the notes."` | Give Claude Code a task in the background, with no tmux session |
+| `vault --list` | List the lanes |
+| `vault --dry-run website` | Print the command without running it |
+| `vault --help` | Show the full reference |
+
+Sessions are named `vault-<folder>`. For a background task, `claude agents` lists the running sessions and `claude attach vault-website` opens one.
+
+It depends on:
+
+- **A vault** at `~/obsidian-vault`. To use another location, export `OBSIDIAN_VAULT` with its path, for example in `~/.zshrc.local`. This variable belongs to these dotfiles, not to Obsidian. `vault` never creates folders, so add new lanes in Obsidian.
+- **[Claude Code][claude-code]**, which must already trust the vault before `--bg` will work. Run `claude` there once and accept the prompt.
+- **tmux, tmuxinator, Neovim and the `vault.yml` template**, except with `--bg`. If the template is missing, `vault` prints the command that copies it.
+- **[fzf][fzf]**, for the picker.
+
 ## Claude Code
 
 [Claude Code][claude-code] is Anthropic's CLI tool for AI-assisted development. This repo includes a full configuration under the `claude/` directory, stowed to `~/.claude/`.
@@ -567,10 +610,12 @@ Lint shell scripts with [shellcheck][shellcheck]:
 Run the [bats][bats] test suite:
 
 ```sh
-./scripts/run-tests          # all tests
-./scripts/run-tests git      # git function tests
-./scripts/run-tests abbr     # abbreviation tests
-./scripts/run-tests presets  # permission-preset merge tests
+./scripts/run-tests             # all tests
+./scripts/run-tests git         # git function tests
+./scripts/run-tests abbr        # abbreviation tests
+./scripts/run-tests presets     # permission-preset merge tests
+./scripts/run-tests vault       # vault command tests
+./scripts/run-tests tmuxinator  # tmuxinator example and setup tests
 ```
 
 Both checks also run in CI on every push and pull request via [GitHub Actions][gh-actions] (`.github/workflows/test.yml`), which additionally lints Markdown with [markdownlint-cli2][markdownlint].
@@ -637,6 +682,7 @@ Copyright &copy; 2014–2026 Joshua Steele. [MIT License][license]
 [fira-code]: https://github.com/tonsky/FiraCode
 [fish]: https://fishshell.com/
 [folke]: https://github.com/folke
+[fzf]: https://github.com/junegunn/fzf
 [gh-actions]: https://github.com/joshukraine/dotfiles/actions
 [ghostty]: https://ghostty.org/
 [git]: https://git-scm.com/
@@ -662,6 +708,7 @@ Copyright &copy; 2014–2026 Joshua Steele. [MIT License][license]
 [nerd-font-cheat-sheet]: https://www.nerdfonts.com/cheat-sheet
 [nerd-fonts]: https://www.nerdfonts.com/
 [nodejs]: https://nodejs.org/
+[obsidian]: https://obsidian.md/
 [obsidian-skills]: https://github.com/kepano/obsidian-skills
 [operator-mono-lig]: https://github.com/kiliman/operator-mono-lig
 [operator-mono]: https://www.typography.com/fonts/operator/styles/operatormonoscreensmart
@@ -677,6 +724,7 @@ Copyright &copy; 2014–2026 Joshua Steele. [MIT License][license]
 [starship]: https://starship.rs/
 [symbols-nerd-font-mono]: https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.zip
 [tmux]: https://github.com/tmux/tmux/wiki
+[tmuxinator]: https://github.com/tmuxinator/tmuxinator
 [zap]: https://www.zapzsh.com/
 [zero-to-ide-lazyvim-video]: https://youtu.be/N93cTbtLCIM
 [zsh-abbr]: https://zsh-abbr.olets.dev/

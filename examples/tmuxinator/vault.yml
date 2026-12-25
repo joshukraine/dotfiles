@@ -1,0 +1,39 @@
+# The template behind the `vault` command (bin/.local/bin/vault).
+#
+# One file serves every lane of an Obsidian vault. A lane is a folder path
+# relative to the vault root, passed as an argument:
+#
+#   tmuxinator start vault lane=Projects/website
+#   tmuxinator start vault lane=Health prompt_file=~/.cache/vault/health.prompt
+#
+# The vault root is $OBSIDIAN_VAULT, or ~/obsidian-vault when that is not set.
+# The session is named vault-<folder>, so the examples above become
+# vault-website and vault-health.
+#
+# prompt_file= is optional and names a file whose contents become Claude Code's
+# first instruction. The `vault` script explains why it is a file.
+#
+# The Ruby below is ERB, which tmuxinator renders before it parses the YAML. It
+# sits in YAML comments so that the file is still valid YAML for linters.
+#
+# <% lane = (@settings["lane"] || "").strip.sub(%r{\A/+}, "").sub(%r{/+\z}, "") %>
+# <% raise "vault needs a lane, e.g. tmuxinator start vault lane=Projects/website" if lane.empty? %>
+# <% slug = File.basename(lane).downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-+|-+\z/, "") %>
+# <% require "shellwords"; require "json" %>
+# <% vault_root = ENV["OBSIDIAN_VAULT"].to_s.empty? ? "~/obsidian-vault" : ENV["OBSIDIAN_VAULT"] %>
+# <% prompt_file = (@settings["prompt_file"] || "").strip %>
+# <% claude_cmd = prompt_file.empty? ? "claude" : %(claude "$(cat #{Shellwords.escape(File.expand_path(prompt_file))})") %>
+
+name: vault-<%= slug %>
+root: <%= File.join(vault_root, lane).to_json %>
+
+startup_pane: 3
+
+# yamllint disable rule:line-length
+windows:
+  - editor:
+      layout: 8150,254x62,0,0{152x62,0,0[152x51,0,0,47,152x10,0,52,50],101x62,153,0,49}
+      panes:
+        - nvim
+        -
+        - <%= claude_cmd.to_json %>
