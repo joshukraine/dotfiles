@@ -115,3 +115,11 @@
 
 [tag]
   gpgSign = false
+
+[url "https://github.com/"]
+  # Always reach GitHub over HTTPS, even when a remote or submodule uses an SSH
+  # URL. SSH keys served by 1Password stop working when it locks, which blocks
+  # unattended pushes (e.g. from Claude Code). HTTPS uses the login stored in
+  # the macOS Keychain instead.
+  insteadOf = git@github.com:
+  insteadOf = ssh://git@github.com/
