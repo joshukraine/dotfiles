@@ -37,6 +37,9 @@
 #     lets sidekick.nvim tell concurrent Claude Code processes apart.
 #   - Refuses a folder that does not exist. Creating a lane is a vault
 #     decision, so make the folder in Obsidian first and run vault again.
+#   - The tmuxinator template must exist. setup.sh copies it from
+#     examples/tmuxinator/vault.yml; if it is missing, vault says how to get
+#     it. --bg does not need it.
 #   - The prompt goes through a file, not the command line, because
 #     tmuxinator types each pane command into the pane with tmux send-keys
 #     and macOS caps a canonical tty input line at 1024 bytes. A long prompt
@@ -53,6 +56,7 @@
 # Environment:
 #   OBSIDIAN_VAULT - vault root (default: ~/obsidian-vault)
 #   XDG_CACHE_HOME - where the prompt file lives (default: ~/.cache)
+#   DOTFILES       - where the example template lives (default: ~/dotfiles)
 
 set -euo pipefail
 
@@ -115,6 +119,24 @@ resolve_lane() {
   printf '%s\n' "${pick}"
 }
 
+# Exit 1 with instructions unless tmuxinator can find a "vault" project. Checks
+# the directories tmuxinator searches. Without this, tmuxinator would report a
+# missing project, or start a .tmuxinator.yml in the current directory instead.
+require_template() {
+  local xdg_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/tmuxinator" dir
+  for dir in "${TMUXINATOR_CONFIG:-}" "${xdg_dir}" "${HOME}/.tmuxinator"; do
+    [[ -n "${dir}" && -d "${dir}" ]] || continue
+    if [[ -n "$(find "${dir}/" \( -name vault.yml -o -name vault.yaml \) -print -quit)" ]]; then
+      return
+    fi
+  done
+  local example="${DOTFILES:-${HOME}/dotfiles}/examples/tmuxinator/vault.yml"
+  echo "vault: the tmuxinator template vault.yml is missing." >&2
+  echo "Copy the example, then run vault again:" >&2
+  printf '  mkdir -p %q && cp %q %q\n' "${xdg_dir}" "${example}" "${xdg_dir}/" >&2
+  exit 1
+}
+
 # The lane's folder name as a slug, matching the tmuxinator session name.
 lane_slug() {
   basename "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g'
@@ -156,6 +178,10 @@ main() {
   if ((background)) && [[ -z "${prompt}" ]]; then
     echo "vault: --bg needs a task: vault --bg <lane> -- \"what to do\"" >&2
     exit 1
+  fi
+  # Before the picker, so nobody chooses a lane only to be refused.
+  if ((!background && !dry_run)); then
+    require_template
   fi
 
   lane="$(resolve_lane "${lane_words[*]-}")"

@@ -157,3 +157,42 @@ run_vault() {
   [ "${status}" -eq 1 ]
   [[ "${output}" == *"--bg needs a task"* ]]
 }
+
+# Run vault for real against a throwaway HOME, with stub tmuxinator and claude
+# commands that only print their arguments.
+run_vault_stubbed() {
+  mkdir -p "${FIXTURE}/.stubs"
+  printf '#!/bin/sh\necho "tmuxinator $*"\n' >"${FIXTURE}/.stubs/tmuxinator"
+  printf '#!/bin/sh\necho "claude $*"\n' >"${FIXTURE}/.stubs/claude"
+  chmod +x "${FIXTURE}/.stubs/"*
+  run env -u XDG_CONFIG_HOME -u TMUXINATOR_CONFIG \
+    HOME="${FIXTURE}/.home" PATH="${FIXTURE}/.stubs:${PATH}" "${VAULT_BIN}" "$@"
+}
+
+@test "a missing template is reported with a command that copies the example" {
+  run_vault_stubbed hermes
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"vault.yml is missing"* ]]
+  [[ "${output}" == *"cp ${DOTFILES}/examples/tmuxinator/vault.yml ${FIXTURE}/.home/.config/tmuxinator/"* ]]
+  [[ "${output}" != *"tmuxinator start"* ]]
+
+  # The suggested command fixes it.
+  bash -c "${lines[2]}"
+  run_vault_stubbed hermes
+  [ "${status}" -eq 0 ]
+  [ "${output}" = "tmuxinator start vault lane=Developer/hermes" ]
+}
+
+@test "a template in ~/.tmuxinator is accepted" {
+  mkdir -p "${FIXTURE}/.home/.tmuxinator"
+  touch "${FIXTURE}/.home/.tmuxinator/vault.yml"
+  run_vault_stubbed hermes
+  [ "${status}" -eq 0 ]
+  [ "${output}" = "tmuxinator start vault lane=Developer/hermes" ]
+}
+
+@test "--bg does not need the template" {
+  run_vault_stubbed --bg hermes -- "Tidy the hub."
+  [ "${status}" -eq 0 ]
+  [[ "${output}" == "claude --bg --name vault-hermes "* ]]
+}
