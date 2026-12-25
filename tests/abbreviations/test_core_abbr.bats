@@ -85,6 +85,14 @@ setup() {
   test_abbreviation "tlw" "tmux list-windows"
 }
 
+@test "shared abbreviations do not start specific tmuxinator projects" {
+  # Project names are personal, so those belong in ~/.zshrc.local. Only the
+  # generic "tmuxinator start" is shared.
+  test_abbreviation "ms" "tmuxinator start"
+  run grep -E '="tmuxinator start [^"]+"' "${DOTFILES}/zsh/.config/zsh-abbr/abbreviations.zsh"
+  [ "${status}" -eq 1 ]
+}
+
 @test "system tool abbreviations work" {
   test_abbreviation "df" "df -h"
   test_abbreviation "du" "du -h"

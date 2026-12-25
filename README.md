@@ -210,6 +210,19 @@ One of the best ideas I picked up from using Fish shell is [abbreviations over a
 
 Abbreviations are managed directly in `zsh/.config/zsh-abbr/abbreviations.zsh`. You can edit this file directly, or use the `abbr add`/`abbr remove` commands in your shell.
 
+### Private Abbreviations
+
+The abbreviations file is tracked in Git, so keep anything personal out of it, such as shortcuts to your own projects. Define those in `~/.zshrc.local` instead, which `.zshrc` loads and Git never sees:
+
+```sh
+# ~/.zshrc.local
+if [[ -o interactive ]]; then
+  abbr add --session --quiet "msw"="tmuxinator start website"
+fi
+```
+
+`--session` stops zsh-abbr from writing the abbreviation back to the tracked file, and `--quiet` keeps shell startup silent. Each one adds about 10 ms to startup, so keep the list short.
+
 ### Smart Git Functions
 
 The configuration includes intelligent git functions that automatically detect your main branch:
