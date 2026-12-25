@@ -508,13 +508,7 @@ Leveraging this approach depends on your terminal. In iTerm2, for example, you n
 
 ![iterm2-font-settings][iterm2-font-settings]
 
-kitty does things a little differently. If you install a patched font, it will mostly work. Mostly. But the "kitty way" can be broken down in three steps:
-
-1. Install a normal, un-patched mono-spaced font, such as `Cascadia Code`
-2. Install a dedicated icon font, such as `Symbols Nerd Font Mono`
-3. Create a set of Unicode symbol maps[^2] to tell kitty which font to use for which icons (symbols)
-
-More work up front, maybe, but less guesswork in the long-term once you understand what's going on. And if you're using my dotfiles, you have it easy. **All the fonts you need are installed in `Brewfile`, and I have a set of Unicode symbol maps ready to go.** 😎
+Ghostty, which I use now, needs no extra setup because Nerd Font symbols are built in.
 
 > [!NOTE]
 > To learn more about Nerd fonts in terminals, as well as Unicode symbol maps and all the rest, be sure to check out [Effective Nerd Fonts in Multiple Terminals](https://youtu.be/mQdB_kHyZn8?si=1mY6_oXEE8hr8lAp&t=289) by [Elijah Manor](https://www.youtube.com/@ElijahManor)
@@ -663,8 +657,6 @@ Colors apply automatically to new sessions (via a `session-created` hook) and ba
 ## License
 
 Copyright &copy; 2014–2026 Joshua Steele. [MIT License][license]
-
-[^2]: <https://sw.kovidgoyal.net/kitty/conf/#opt-kitty.symbol_map>
 
 [1p-cli-ssh]: https://developer.1password.com/docs/ssh
 [1p-cli-start]: https://developer.1password.com/docs/cli/get-started
