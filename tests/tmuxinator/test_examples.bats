@@ -19,26 +19,25 @@ teardown() {
   fi
 }
 
-# Usage: run_setup [dry_run] [VAR=value...]
+# Usage: run_setup [VAR=value...]
 run_setup() {
-  local dry_run="${1:-false}"
-  shift || true
   # Single-quoted on purpose: the inner shell expands these.
   # shellcheck disable=SC2016
   run env -u XDG_CONFIG_HOME -u TMUXINATOR_CONFIG \
-    HOME="${TEST_HOME}" DOTFILES="${DOTFILES}" TEST_DRY_RUN="${dry_run}" "$@" bash -c '
+    HOME="${TEST_HOME}" DOTFILES="${DOTFILES}" "$@" bash -c '
       source "${DOTFILES}/setup.sh"
-      DRY_RUN="${TEST_DRY_RUN}"
+      DRY_RUN="${TEST_DRY_RUN:-false}"
       setup_tmuxinator
     '
 }
 
-# Render vault.yml the way tmuxinator does (ERB, then YAML) and print a field.
+# Render vault.yml the way tmuxinator does (ERB, then YAML) and print it as JSON.
+# Usage: render_vault <lane> [prompt_file]
 render_vault() {
-  ruby -rerb -ryaml -e '
+  ruby -rerb -ryaml -rjson -e '
     @settings = { "lane" => ARGV[1], "prompt_file" => ARGV[2] }
     puts YAML.safe_load(ERB.new(File.read(ARGV[0])).result(binding)).to_json
-  ' -rjson "${DOTFILES}/examples/tmuxinator/vault.yml" "$@"
+  ' "${DOTFILES}/examples/tmuxinator/vault.yml" "$@"
 }
 
 @test "a fresh setup copies both examples into ~/.config/tmuxinator" {
@@ -88,14 +87,14 @@ render_vault() {
 }
 
 @test "TMUXINATOR_CONFIG takes precedence" {
-  run_setup false TMUXINATOR_CONFIG="${TEST_HOME}/custom"
+  run_setup TMUXINATOR_CONFIG="${TEST_HOME}/custom"
   [ "${status}" -eq 0 ]
   [ -f "${TEST_HOME}/custom/vault.yml" ]
   [ ! -e "${XDG_DIR}" ]
 }
 
 @test "--dry-run reports the copies and writes nothing" {
-  run_setup true
+  run_setup TEST_DRY_RUN=true
   [ "${status}" -eq 0 ]
   [[ "${output}" == *"[DRY RUN] Would copy"*"to ${XDG_DIR}/example.yml"* ]]
   [[ "${output}" == *"[DRY RUN] Would copy"*"to ${XDG_DIR}/vault.yml"* ]]

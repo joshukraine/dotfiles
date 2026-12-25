@@ -37,9 +37,8 @@
 #     lets sidekick.nvim tell concurrent Claude Code processes apart.
 #   - Refuses a folder that does not exist. Creating a lane is a vault
 #     decision, so make the folder in Obsidian first and run vault again.
-#   - The tmuxinator template must exist. setup.sh copies it from
-#     examples/tmuxinator/vault.yml; if it is missing, vault says how to get
-#     it. --bg does not need it.
+#   - Needs the tmuxinator template vault.yml, which setup.sh installs,
+#     except with --bg.
 #   - The prompt goes through a file, not the command line, because
 #     tmuxinator types each pane command into the pane with tmux send-keys
 #     and macOS caps a canonical tty input line at 1024 bytes. A long prompt
@@ -124,16 +123,20 @@ resolve_lane() {
 # missing project, or start a .tmuxinator.yml in the current directory instead.
 require_template() {
   local xdg_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/tmuxinator" dir
+  # Suggest the directory setup.sh would use.
+  local target="${TMUXINATOR_CONFIG:-}"
   for dir in "${TMUXINATOR_CONFIG:-}" "${xdg_dir}" "${HOME}/.tmuxinator"; do
     [[ -n "${dir}" && -d "${dir}" ]] || continue
+    target="${target:-${dir}}"
     if [[ -n "$(find "${dir}/" \( -name vault.yml -o -name vault.yaml \) -print -quit)" ]]; then
       return
     fi
   done
+  target="${target:-${xdg_dir}}"
   local example="${DOTFILES:-${HOME}/dotfiles}/examples/tmuxinator/vault.yml"
   echo "vault: the tmuxinator template vault.yml is missing." >&2
   echo "Copy the example, then run vault again:" >&2
-  printf '  mkdir -p %q && cp %q %q\n' "${xdg_dir}" "${example}" "${xdg_dir}/" >&2
+  printf '  mkdir -p %q && cp %q %q\n' "${target}" "${example}" "${target}/" >&2
   exit 1
 }
 

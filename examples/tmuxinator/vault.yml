@@ -11,8 +11,7 @@
 # vault-website and vault-health.
 #
 # prompt_file= is optional and names a file whose contents become Claude Code's
-# first instruction. It is a file because tmuxinator types each pane command
-# with `tmux send-keys`, and macOS cuts a typed line off at 1024 bytes.
+# first instruction. The `vault` script explains why it is a file.
 #
 # The Ruby below is ERB, which tmuxinator renders before it parses the YAML. It
 # sits in YAML comments so that the file is still valid YAML for linters.

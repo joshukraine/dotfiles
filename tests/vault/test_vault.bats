@@ -183,8 +183,12 @@ run_vault_stubbed() {
   [ "${output}" = "tmuxinator start vault lane=Developer/hermes" ]
 }
 
-@test "a template in ~/.tmuxinator is accepted" {
+@test "a template in ~/.tmuxinator is suggested and accepted when that is the directory in use" {
   mkdir -p "${FIXTURE}/.home/.tmuxinator"
+  run_vault_stubbed hermes
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"vault.yml ${FIXTURE}/.home/.tmuxinator/"* ]]
+
   touch "${FIXTURE}/.home/.tmuxinator/vault.yml"
   run_vault_stubbed hermes
   [ "${status}" -eq 0 ]
