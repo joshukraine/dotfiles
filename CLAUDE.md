@@ -144,6 +144,7 @@ Local customizations should be placed in `*.local` files:
 
 - `~/.gitconfig.local` - Personal git configuration
 - `~/.laptop.local` - Additional laptop setup customizations
+- `~/.zshrc.local` - Private shell settings, including abbreviations for personal projects (see README "Private Abbreviations")
 
 ## Platform Support
 

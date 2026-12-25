@@ -7,7 +7,7 @@ Zsh is the primary shell, configured with [zsh-abbr](https://zsh-abbr.olets.dev)
 | File                                 | Purpose                                                          |
 | ------------------------------------ | ---------------------------------------------------------------- |
 | `.zshrc`                             | Main shell config — history settings, plugin loading, path setup |
-| `.config/zsh-abbr/abbreviations.zsh` | All abbreviations (managed by zsh-abbr)                          |
+| `.config/zsh-abbr/abbreviations.zsh` | Shared abbreviations (managed by zsh-abbr)                       |
 | `.config/zsh/plugins.zsh`            | Plugin declarations (loaded by Zap)                              |
 | `.config/zsh/*.sh`                   | Topic-specific config (aliases, colors, etc.)                    |
 
