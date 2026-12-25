@@ -5,11 +5,8 @@ return {
       local my_tools = {
         "bash-language-server",
         "css-lsp",
-        "docker-compose-language-service",
-        "dockerfile-language-server",
         "eslint-lsp",
         "flake8",
-        "hadolint",
         "herb-language-server",
         "html-lsp",
         "json-lsp",

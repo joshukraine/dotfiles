@@ -4,7 +4,6 @@
 .zshrc.local
 brew/Brewfile.lock.json
 ghostty/.config/ghostty/config.local
-kitty.conf.bak
 lazygit/.config/lazygit/state.yml
 local/*
 startup.conf

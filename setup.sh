@@ -266,7 +266,6 @@ handle_stow_conflicts() {
     ".claude/settings.json"
     ".claude/starship.toml"
     ".config/ghostty"
-    ".config/kitty"
     ".config/lazygit"
     ".config/nvim"
     ".config/starship.toml"

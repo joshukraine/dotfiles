@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## About This Repository
 
-This is a personal dotfiles repository for macOS using GNU Stow for symlink management. It provides a comprehensive development environment configuration including Zsh shell setup, terminal configurations (ghostty/kitty), and Neovim with LazyVim distribution.
+This is a personal dotfiles repository for macOS using GNU Stow for symlink management. It provides a comprehensive development environment configuration including Zsh shell setup, terminal configuration (ghostty), and Neovim with LazyVim distribution.
 
 ## Repository Structure
 
@@ -17,7 +17,6 @@ The repository is organized with each top-level directory representing a tool or
 - `examples/` - Example files that `setup.sh` copies rather than symlinks (tmuxinator projects)
 - `ghostty/` - Ghostty terminal emulator configuration
 - `git/` - Git configuration and global gitignore
-- `kitty/` - Kitty terminal emulator configuration
 - `laptop/` - Laptop setup scripts and configuration
 - `lazygit/` - Lazygit terminal UI configuration
 - `markdown/` - Markdown-related configuration
@@ -118,7 +117,6 @@ Some directories contain repository infrastructure and should not be symlinked t
 ### Terminal Environment
 
 - Primary terminal: ghostty (GPU-accelerated, modern terminal)
-- Alternative: kitty (also GPU-accelerated with native split support)
 - Font setup includes Nerd Font symbols for icons without patched fonts
 - Tmux installed and configured by default for terminal multiplexing
 
