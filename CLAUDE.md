@@ -14,6 +14,7 @@ The repository is organized with each top-level directory representing a tool or
 - `bin/` - Custom shell scripts and utilities
 - `brew/` - Homebrew Brewfile for package management
 - `claude/` - Claude AI assistant configuration
+- `examples/` - Example files that `setup.sh` copies rather than symlinks (tmuxinator projects)
 - `ghostty/` - Ghostty terminal emulator configuration
 - `git/` - Git configuration and global gitignore
 - `kitty/` - Kitty terminal emulator configuration
