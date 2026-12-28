@@ -87,7 +87,7 @@ Rule 4 is only enforceable against a known-good baseline. Measured 2026-07-17, i
 
 Counts drift as projects come and go, so treat them as an order-of-magnitude check, not an assertion — a 20% wobble is normal, a 60% drop is a bug. The **landmark checks below are the real test**, because they fail loudly rather than plausibly:
 
-- The scan MUST reach `~/Sites/` — 13 ruby pins live there, including the legacy ETO sites on 2.7.4. Zero hits under `~/Sites` means the scan never left `~/code`.
+- The scan MUST reach `~/Sites/` — 6 ruby pins live there (re-measured 2026-12-28), including the legacy ETO sites on 2.7.4. Zero hits under `~/Sites` means the scan never left `~/code`.
 - The scan MUST reach `~/code/active/eto/ComixDistroBase/comix_distro/`. Missing it means a depth limit crept in.
 - The deepest real pin sits **9 levels** below `~` (`~/code/active/eto/ETOWebReboot/legacy/*/.tool-versions`). Any `-maxdepth` silently truncates this.
 
