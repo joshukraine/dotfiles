@@ -1,0 +1,313 @@
+#!/usr/bin/env bash
+#
+# Is this Mac healthy right now? Load, memory, swap, disk, heat and the
+# heaviest processes, each marked OK, BUSY or ACT.
+# Usage: machealth [-w [seconds]]
+#   -w  repeat a one-line version (every 5 seconds by default) until Ctrl-C
+#
+# Read-only, no sudo, built-in macOS tools only.
+#
+# Probes run in the background and are abandoned if they overrun. timeout(1)
+# would not do: a process stuck inside the kernel ignores even SIGKILL, so
+# anything that waits for it hangs too. That is the very state this has to
+# report: on a locked-up Mac, load can be low while ps never returns.
+
+set -euo pipefail
+export LC_ALL=C
+
+PROBE_TIMEOUT=5
+PROBES="system disk heat procs"
+work=""
+worst="OK"
+paint=false
+
+probe_command() {
+  case "$1" in
+    system) exec sysctl hw.ncpu vm.loadavg kern.memorystatus_vm_pressure_level \
+      kern.memorystatus_level vm.swapusage ;;
+    disk) exec df -Pk /System/Volumes/Data ;;
+    heat) exec pmset -g therm ;;
+    procs) exec ps -Aceo pcpu=,rss=,comm= ;;
+    *) return 1 ;;
+  esac
+}
+
+# --- Probes ------------------------------------------------------------------
+
+alive() { [[ -s "${work}/$1.pid" ]] && kill -0 "$(<"${work}/$1.pid")" 2>/dev/null; }
+
+# Each probe ends up as ok, failed or hung in its .state file.
+run_probes() {
+  local name pending deadline
+  for name in ${PROBES}; do
+    # Still stuck from the last round: don't pile up more stuck processes.
+    if alive "${name}"; then continue; fi
+    echo running >"${work}/${name}.state"
+    # No inherited output, or an abandoned probe would hold a pipe open.
+    (probe_command "${name}") >"${work}/${name}.out" 2>/dev/null </dev/null &
+    echo "$!" >"${work}/${name}.pid"
+  done
+
+  deadline=$((SECONDS + PROBE_TIMEOUT))
+  while :; do
+    pending=false
+    for name in ${PROBES}; do
+      [[ "$(<"${work}/${name}.state")" == running ]] || continue
+      if alive "${name}"; then
+        pending=true
+      elif wait "$(<"${work}/${name}.pid")" 2>/dev/null; then
+        echo ok >"${work}/${name}.state"
+      else
+        echo failed >"${work}/${name}.state"
+      fi
+    done
+    if [[ "${pending}" == false ]] || ((SECONDS >= deadline)); then break; fi
+    sleep 0.1
+  done
+
+  for name in ${PROBES}; do
+    [[ "$(<"${work}/${name}.state")" == running ]] || continue
+    echo hung >"${work}/${name}.state"
+    disown "$(<"${work}/${name}.pid")" 2>/dev/null || true
+    kill -9 "$(<"${work}/${name}.pid")" 2>/dev/null || true
+  done
+}
+
+cleanup() {
+  [[ -n "${work}" ]] || return 0
+  rm -f "${work}"/*.out "${work}"/*.pid "${work}"/*.state
+  rmdir "${work}" 2>/dev/null || true
+}
+
+# --- Verdicts ----------------------------------------------------------------
+
+# judge VALUE BUSY_ABOVE ACT_ABOVE
+judge() {
+  awk -v v="$1" -v b="$2" -v a="$3" \
+    'BEGIN { print (v + 0 > a + 0) ? "ACT" : (v + 0 > b + 0) ? "BUSY" : "OK" }'
+}
+
+judge_load() { judge "$1" "$2" "$(($2 * 4))"; }
+
+# Free space in GB, where less is worse.
+judge_disk() {
+  if (($1 < 50)); then echo ACT; elif (($1 <= 100)); then echo BUSY; else echo OK; fi
+}
+
+# macOS's own pressure level: 1 normal, 2 warning, 4 critical.
+judge_memory() {
+  case "$1" in 1) echo OK ;; 2) echo BUSY ;; 4) echo ACT ;; *) echo UNKNOWN ;; esac
+}
+
+# Swap in MB. Never ACT: a large steady amount is harmless, and one reading
+# cannot show growth. The pressure level covers a real shortage.
+judge_swap() { judge "$1" 4096 999999999; }
+
+# With no warnings, pmset prints only "No ... recorded" notes.
+judge_heat() {
+  awk '
+    /^Note: No / { seen = 1; next }
+    /CPU_Speed_Limit/ { seen = 1; if ($NF + 0 < 100) hot = 1; next }
+    /[Ww]arning [Ll]evel/ { seen = 1; if ($NF + 0 > 0) hot = 1 }
+    END { print hot ? "BUSY" : seen ? "OK" : "UNKNOWN" }'
+}
+
+# One process, as CPU % or as KB of memory. One reading cannot tell a burst
+# from a runaway, so neither goes past BUSY. CPU is BUSY from 90%, not above
+# 100%: a single-threaded process tops out at 100% and would never show.
+judge_proc_cpu() { judge "$1" 89.9 999999; }
+judge_proc_mem() { judge "$1" 4194304 999999999; }
+
+# --- Report ------------------------------------------------------------------
+
+note() {
+  case "$1" in
+    ACT) worst=ACT ;;
+    BUSY) if [[ "${worst}" != ACT ]]; then worst=BUSY; fi ;;
+    UNKNOWN) if [[ "${worst}" == OK ]]; then worst=UNKNOWN; fi ;;
+    *) ;;
+  esac
+}
+
+show() {
+  local code
+  if [[ "${paint}" == false ]]; then
+    printf '%s' "$1"
+    return 0
+  fi
+  case "$1" in OK) code=32 ;; BUSY) code=33 ;; ACT) code=31 ;; *) code=35 ;; esac
+  printf '\033[%sm%s\033[0m' "${code}" "$1"
+}
+
+line() { # LABEL VALUE VERDICT
+  note "$3"
+  printf '%-10s %-42s ' "$1" "$2"
+  show "$3"
+  echo
+}
+
+state() { echo "$(<"${work}/$1.state")"; }
+
+# Stand in for the lines of a probe that gave no result.
+broken() { # LABEL PROBE
+  if [[ "$(state "$2")" == hung ]]; then
+    line "$1" "no answer in ${PROBE_TIMEOUT}s" ACT
+  else
+    line "$1" "could not be read" UNKNOWN
+  fi
+}
+
+# Set cpus, load1, load5, load15, pressure, memfree and swap (MB).
+read_system() {
+  cpus=0 load1=0 load5=0 load15=0 pressure=0 memfree=0 swap=0
+  eval "$(awk '
+    /^hw.ncpu/ { print "cpus=" $2 + 0 }
+    /^vm.loadavg/ { printf "load1=%.2f load5=%.2f load15=%.2f\n", $3, $4, $5 }
+    /pressure_level/ { print "pressure=" $2 + 0 }
+    /memorystatus_level/ { print "memfree=" $2 + 0 }
+    /^vm.swapusage/ { print "swap=" int($7) }' "${work}/system.out")"
+}
+
+disk_free() { awk 'NR == 2 { print int($4 / 1048576) }' "${work}/disk.out"; }
+
+top_procs() { # COLUMN ROWS
+  sort -rn -k"$1,$1" "${work}/procs.out" | awk -v rows="$2" 'NR <= rows'
+}
+
+snapshot() {
+  local cpu rss name verdict free
+  worst=OK
+
+  if [[ "$(state system)" == ok ]]; then
+    read_system
+    line "Load" "${load1} ${load5} ${load15} (${cpus} cores)" "$(judge_load "${load1}" "${cpus}")"
+    line "Memory" "${memfree}% free" "$(judge_memory "${pressure}")"
+    line "Swap" "${swap} MB in use" "$(judge_swap "${swap}")"
+  else
+    broken "Load, mem" system
+  fi
+
+  if [[ "$(state disk)" == ok ]]; then
+    free="$(disk_free)"
+    line "Disk" "${free} GB free" "$(judge_disk "${free}")"
+  else
+    broken "Disk" disk
+  fi
+
+  if [[ "$(state heat)" == ok ]]; then
+    verdict="$(judge_heat <"${work}/heat.out")"
+    case "${verdict}" in
+      OK) line "Heat" "no warnings" OK ;;
+      BUSY) line "Heat" "macOS reports a thermal warning" BUSY ;;
+      *) line "Heat" "could not be read" UNKNOWN ;;
+    esac
+  else
+    broken "Heat" heat
+  fi
+
+  if [[ "$(state procs)" == ok ]]; then
+    echo
+    echo "Top processor use (100% = one core)"
+    while read -r cpu rss name; do
+      line "${cpu}%" "${name}" "$(judge_proc_cpu "${cpu}")"
+    done < <(top_procs 1 5)
+    echo
+    echo "Top memory use"
+    while read -r cpu rss name; do
+      line "$((rss / 1024)) MB" "${name}" "$(judge_proc_mem "${rss}")"
+    done < <(top_procs 2 5)
+  else
+    broken "Processes" procs
+  fi
+
+  echo
+  printf 'Overall: '
+  show "${worst}"
+  echo
+}
+
+field() { # TEXT VERDICT
+  printf ' | %s ' "$1"
+  show "$2"
+}
+
+broken_field() { # LABEL PROBE
+  if [[ "$(state "$2")" == hung ]]; then
+    field "$1 no answer" ACT
+  else
+    field "$1" UNKNOWN
+  fi
+}
+
+compact() {
+  local cpu name free
+  printf '%s' "$(date +%H:%M:%S)"
+  if [[ "$(state system)" == ok ]]; then
+    read_system
+    field "load ${load1} ${load5} ${load15}" "$(judge_load "${load1}" "${cpus}")"
+    field "mem ${memfree}% free" "$(judge_memory "${pressure}")"
+    field "swap ${swap} MB" "$(judge_swap "${swap}")"
+  else
+    broken_field "load, mem" system
+  fi
+  if [[ "$(state disk)" == ok ]]; then
+    free="$(disk_free)"
+    field "disk ${free} GB" "$(judge_disk "${free}")"
+  else
+    broken_field "disk" disk
+  fi
+  if [[ "$(state heat)" == ok ]]; then
+    field "heat" "$(judge_heat <"${work}/heat.out")"
+  else
+    broken_field "heat" heat
+  fi
+  if [[ "$(state procs)" == ok ]]; then
+    read -r cpu _ name < <(top_procs 1 1)
+    field "${name} ${cpu}%" "$(judge_proc_cpu "${cpu}")"
+  else
+    broken_field "processes" procs
+  fi
+  echo
+}
+
+usage() { echo "Usage: machealth [-w [seconds]]"; }
+
+main() {
+  local interval=""
+  case "${1:-}" in
+    "") ;;
+    -h | --help)
+      usage
+      return 0
+      ;;
+    -w)
+      interval="${2:-5}"
+      if ! [[ "${interval}" =~ ^[1-9][0-9]*$ ]]; then
+        usage >&2
+        return 2
+      fi
+      ;;
+    *)
+      usage >&2
+      return 2
+      ;;
+  esac
+
+  if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then paint=true; fi
+  work="$(mktemp -d)"
+  trap cleanup EXIT
+  trap 'echo; exit 0' INT
+
+  if [[ -z "${interval}" ]]; then
+    run_probes
+    snapshot
+    return 0
+  fi
+  while :; do
+    run_probes
+    compact
+    sleep "${interval}"
+  done
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi
