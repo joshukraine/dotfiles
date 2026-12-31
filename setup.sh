@@ -297,6 +297,7 @@ handle_stow_conflicts() {
     ".local/bin/git-publish"
     ".local/bin/git-uncommit"
     ".local/bin/gwip"
+    ".local/bin/machealth"
     ".local/bin/merge-presets"
     ".local/bin/setup-repo"
     ".local/bin/sha256"

@@ -3,7 +3,7 @@
 # Run dotfiles test suite using bats-core
 #
 # Usage: run-tests [category]
-#   category: all (default), git, abbr, presets, bubo, vault, tmuxinator
+#   category: all (default), git, abbr, presets, bubo, machealth, vault, tmuxinator
 
 set -e
 
@@ -44,6 +44,10 @@ case "${category}" in
     echo "Running bubo staleness-report tests..."
     bats tests/bubo/
     ;;
+  machealth)
+    echo "Running machealth system-check tests..."
+    bats tests/machealth/
+    ;;
   vault)
     echo "Running vault lane-launcher tests..."
     bats tests/vault/
@@ -54,7 +58,7 @@ case "${category}" in
     ;;
   *)
     echo "Unknown category: ${category}" >&2
-    echo "Available: all, git, abbr, presets, bubo, vault, tmuxinator" >&2
+    echo "Available: all, git, abbr, presets, bubo, machealth, vault, tmuxinator" >&2
     exit 1
     ;;
 esac

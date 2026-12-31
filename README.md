@@ -265,6 +265,38 @@ Two properties are worth knowing, because both were learned from real bugs:
 
 That second bug is not hypothetical: a stale Zap plugin clone kept a fixed-upstream bug alive locally for 10 months, and nothing surfaced it.
 
+## System Health
+
+`machealth` answers "is this Mac healthy right now?" Every line is marked `OK`, `BUSY` or `ACT`, and the last line gives the worst of them.
+
+```bash
+machealth         # snapshot
+machealth -w      # one line every 5 seconds, until Ctrl-C
+machealth -w 30   # the same, every 30 seconds
+```
+
+```text
+Load       2.18 4.46 4.97 (12 cores)                  OK
+Memory     66% free                                   OK
+Swap       0 MB in use                                OK
+Disk       175 GB free                                OK
+Heat       no warnings                                OK
+```
+
+The snapshot also lists the five heaviest processes by processor and by memory. It is read-only, needs no `sudo`, and uses only tools built into macOS.
+
+| Measure | BUSY | ACT |
+| --- | --- | --- |
+| Load (1 minute) | above the core count | above 4x the core count |
+| Memory | macOS reports pressure | macOS reports critical pressure |
+| Swap | above 4 GB | never: one reading can't show growth |
+| Free disk space | 100 GB or less | below 50 GB |
+| Heat | macOS reports a warning | never |
+| One process | above one full core, or 4 GB | never: one reading can't tell a burst from a runaway |
+| Any check | | no answer within 5 seconds |
+
+**A check that hangs is reported, not waited for.** On a locked-up Mac, load can look low while `ps` never returns, because everything is stuck rather than busy. A process stuck inside the kernel ignores even `kill -9`, so `machealth` leaves it behind and reports `ACT`. A check that fails outright is `UNKNOWN`, never `OK`.
+
 ## Tmux Project Sessions
 
 [tmuxinator][tmuxinator] opens a ready-made tmux session for a project: the windows, panes and commands you would otherwise set up by hand. `mux` is the abbreviation for `tmuxinator`, and `ms` is `tmuxinator start`.
