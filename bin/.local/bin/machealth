@@ -113,8 +113,9 @@ judge_heat() {
 }
 
 # One process, as CPU % or as KB of memory. One reading cannot tell a burst
-# from a runaway, so neither goes past BUSY.
-judge_proc_cpu() { judge "$1" 100 999999; }
+# from a runaway, so neither goes past BUSY. CPU is BUSY from 90%, not above
+# 100%: a single-threaded process tops out at 100% and would never show.
+judge_proc_cpu() { judge "$1" 89.9 999999; }
 judge_proc_mem() { judge "$1" 4194304 999999999; }
 
 # --- Report ------------------------------------------------------------------
@@ -161,7 +162,7 @@ read_system() {
   cpus=0 load1=0 load5=0 load15=0 pressure=0 memfree=0 swap=0
   eval "$(awk '
     /^hw.ncpu/ { print "cpus=" $2 + 0 }
-    /^vm.loadavg/ { print "load1=" $3 + 0, "load5=" $4 + 0, "load15=" $5 + 0 }
+    /^vm.loadavg/ { printf "load1=%.2f load5=%.2f load15=%.2f\n", $3, $4, $5 }
     /pressure_level/ { print "pressure=" $2 + 0 }
     /memorystatus_level/ { print "memfree=" $2 + 0 }
     /^vm.swapusage/ { print "swap=" int($7) }' "${work}/system.out")"

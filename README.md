@@ -292,7 +292,7 @@ The snapshot also lists the five heaviest processes by processor and by memory. 
 | Swap | above 4 GB | never: one reading can't show growth |
 | Free disk space | 100 GB or less | below 50 GB |
 | Heat | macOS reports a warning | never |
-| One process | above one full core, or 4 GB | never: one reading can't tell a burst from a runaway |
+| One process | 90% of one core or more, or above 4 GB | never: one reading can't tell a burst from a runaway |
 | Any check | | no answer within 5 seconds |
 
 **A check that hangs is reported, not waited for.** On a locked-up Mac, load can look low while `ps` never returns, because everything is stuck rather than busy. A process stuck inside the kernel ignores even `kill -9`, so `machealth` leaves it behind and reports `ACT`. A check that fails outright is `UNKNOWN`, never `OK`.

@@ -77,7 +77,7 @@ assert_line_matches() { # PATTERN
 @test "a healthy Mac is OK throughout" {
   run_machealth
   [ "${status}" -eq 0 ]
-  assert_line_matches '^Load +2\.5 5\.38 5\.32 \(12 cores\) +OK$'
+  assert_line_matches '^Load +2\.50 5\.38 5\.32 \(12 cores\) +OK$'
   assert_line_matches '^Memory +65% free +OK$'
   assert_line_matches '^Swap +0 MB in use +OK$'
   assert_line_matches '^Disk +200 GB free +OK$'
@@ -116,7 +116,12 @@ assert_line_matches() { # PATTERN
   [ "$(tr '\n' ' ' <<<"${output}")" = "OK BUSY UNKNOWN " ]
 }
 
-@test "a process above one core or 4 GB is BUSY" {
+@test "a process filling one core is BUSY" {
+  run_sourced 'for c in 89.9 90.0 99.4 100.0 114.0; do judge_proc_cpu "$c"; done'
+  [ "$(tr '\n' ' ' <<<"${output}")" = "OK BUSY BUSY BUSY BUSY " ]
+}
+
+@test "a process above 4 GB is BUSY" {
   stub ps 'echo "114.0 7340032 bzserv"'
   run_machealth
   assert_line_matches '^114\.0% +bzserv +BUSY$'
@@ -169,7 +174,7 @@ assert_line_matches() { # PATTERN
   sleep 4
   kill "${pid}"
   wait "${pid}" || true
-  [ "$(grep -cE '^[0-9:]{8} \| load 2\.5 .* OK$' "${TEST_TMPDIR}/watch")" -ge 2 ]
+  [ "$(grep -cE '^[0-9:]{8} \| load 2\.50 .* OK$' "${TEST_TMPDIR}/watch")" -ge 2 ]
 }
 
 @test "bad arguments are refused" {
