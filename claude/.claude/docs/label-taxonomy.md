@@ -141,7 +141,7 @@ The board carries **two independent axes — keep them separate.** Importance is
 
 | Column | What Lives Here |
 | --- | --- |
-| **Parked** | Deliberately idle: waiting on elapsed time or production data (soak / decision issues). _Not_ "blocked." |
+| **Parked** | Left alone on purpose until a date or an event: elapsed time, production data, a major upgrade that was put off. _Not_ "blocked." |
 | **Backlog** | Triaged issues not yet scheduled for work |
 | **Up Next** | Committed to next; order within the column = sequence |
 | **In Progress** | Actively being worked on (branch exists) |

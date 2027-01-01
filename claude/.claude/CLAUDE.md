@@ -46,6 +46,19 @@ Conventions for projects with a Product Requirements Document. Full workflow and
 - **Merges**: prefer squash (`gh pr merge --squash`) to keep history clean.
 - Run git commands directly rather than via `git -C <path>` when the working directory is already the target repo — `-C` bypasses permission rules.
 
+## Project Board
+
+Joshua follows the work on each project's GitHub board, so **keep the cards current without being asked**. This applies to any repo whose issues are on a board; a project's own `CLAUDE.md` links its board and lists any additions, which win where they differ.
+
+- **Up Next** holds issues chosen for upcoming work, in order. What merely waits for its turn stays in **Backlog**.
+- **Parked** holds an issue or PR that is left alone on purpose until a date or an event, such as a major upgrade that was put off.
+- Move an issue to **In Progress** when work on it starts.
+- When a PR opens, move its card to **In Review**, and the card of its issue too. This also holds for a PR without an issue. Boards often put a new PR in Backlog, so check it.
+- After the merge, confirm that both cards reached **Done** (most boards move them) and that any production deploy succeeded. If the deploy failed, move the issue back to **In Progress**.
+- Move a card through its issue's or PR's own project item. Do not use `gh project item-list` for this: it reads the whole board on every call and can exhaust GitHub's hourly GraphQL limit.
+
+Column meanings and the priority field: [`docs/label-taxonomy.md`](docs/label-taxonomy.md).
+
 ## Git Commit Protocol
 
 **Never put backticks or `$(...)` inside a double-quoted `git commit -m` message — the shell executes them.** Verified 2026-08-01 (#252 Q1): a backticked phrase is silently deleted from the message, and `$(...)` runs and inlines its output. Neither aborts the commit, so the mangled message just lands.
